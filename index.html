@@ -175,7 +175,7 @@ const prevConvert=$('#convert').onclick;$('#convert').onclick=()=>{prevConvert()
 (()=>{
 const sample='定期便1101 05:00〜09:00\n定期便1102 06:00〜10:00\n定期便1103 09:00〜12:00\n定期便東 13:00〜17:00\nスポット便・東エリア 10:00〜12:00\n追加配送（時刻未指定）';
 let roster=[],jobs=[],history=[],future=[],nextid=0,active=null,editing=null;
-const copy=x=>JSON.parse(JSON.stringify(x));const q=s=>document.querySelector(s);const message=s=>q('#inmsg').textContent=s;const tab=document.createElement('button');tab.id='intakeTab';tab.textContent='案件から配車';tab.setAttribute('aria-pressed','false');q('.modebar').insertBefore(tab,q('.plabel'));q('#viewTab').textContent='閲覧';q('#planTab').textContent='配車編集';q('.plabel').textContent='v1.1.6';q('header .tag').textContent='DEMO 17';q('#planner').after(q('#intake'));q('#inraw').value=sample;q('#inaddshortcut').onclick=()=>{q('.inimport').open=true;q('.inimport').scrollIntoView({block:'start'});q('#inraw').focus({preventScroll:true})};q('#inscalechoice').onchange=e=>{let b=q('#inboard'),ratio=b.scrollLeft/Math.max(1,b.scrollWidth-b.clientWidth);b.dataset.scale=e.target.value;b.scrollLeft=ratio*Math.max(0,b.scrollWidth-b.clientWidth)};
+const copy=x=>JSON.parse(JSON.stringify(x));const q=s=>document.querySelector(s);const message=s=>q('#inmsg').textContent=s;const tab=document.createElement('button');tab.id='intakeTab';tab.textContent='案件から配車';tab.setAttribute('aria-pressed','false');q('.modebar').insertBefore(tab,q('.plabel'));q('#viewTab').textContent='閲覧';q('#planTab').textContent='配車編集';q('.plabel').textContent='v1.1.7';q('header .tag').textContent='DEMO 18';q('#planner').after(q('#intake'));q('#inraw').value=sample;q('#inaddshortcut').onclick=()=>{q('.inimport').open=true;q('.inimport').scrollIntoView({block:'start'});q('#inraw').focus({preventScroll:true})};q('#inscalechoice').onchange=e=>{let b=q('#inboard'),ratio=b.scrollLeft/Math.max(1,b.scrollWidth-b.clientWidth);b.dataset.scale=e.target.value;b.scrollLeft=ratio*Math.max(0,b.scrollWidth-b.clientWidth)};
 function show(){if(!roster.length&&!loadedDay){roster=current.drivers.map(d=>({name:d.name,off:off(d)})).sort((a,b)=>Number(a.off)-Number(b.off));load(sample);}mainView.hidden=true;q('#planner').hidden=true;q('#intake').hidden=false;for(const id of ['viewTab','planTab'])q('#'+id).setAttribute('aria-pressed','false');tab.setAttribute('aria-pressed','true');draw()};tab.onclick=show;for(const id of ['viewTab','planTab']){let old=q('#'+id).onclick;q('#'+id).onclick=()=>{q('#intake').hidden=true;tab.setAttribute('aria-pressed','false');old()}};
 function load(raw){let result=[];for(let line of raw.split(/\r?\n/).map(norm).filter(Boolean)){const match=line.match(/(\d{1,2}:\d{2})(?:\s*[〜\-−]\s*(\d{1,2}:\d{2}))?/);let s=match?mins(match[1]):null,e=match&&match[2]?mins(match[2]):null;let invalid=!!match&&(s===null||s>=1440||(match[2]&&(e===null||e<=s)));if(invalid){s=null;e=null}let title=(match?line.replace(match[0],''):line).trim()||line;result.push({id:++nextid,title,raw:line,reqStart:s,reqEnd:e,start:s,end:e,driver:null,invalid});}if(!result.length){q('#inimportmsg').textContent='案件の文章を入力してください。';return false}jobs=result;history=[];future=[];q('#inimportmsg').textContent=result.length+'件をカード化しました。原文・条件を確認してください。';draw();return true}
 function snap(){history.push(copy({jobs,roster}));if(history.length>50)history.shift();future=[]};function fmtjob(j){return j.start===null?'時刻未指定':time(j.start)+(j.end===null?'〜 終了未定':'–'+time(j.end))};function htmlJob(j,track=false,lane=0){let style='';if(track){let width=Math.min(1440-j.start,Math.max(j.end===null?135:j.end-j.start,105));style=`left:${pct(j.start)}%;width:${pct(width)}%;top:${5+lane*66}px`;}return `<div role="button" tabindex="0" class="job ${track?'ontrack':''} ${j.end===null?'openend':''} ${j.locked?'locked-job':''}" data-job="${j.id}" style="${style}" aria-label="${esc(j.title+' '+fmtjob(j)+(j.locked?' 固定済み':''))}" title="${esc(j.raw)}"><b>${j.locked?'<span class="lock-mark" aria-hidden="true">🔒</span> ':''}${esc(j.title)}</b><small>${track&&j.start!==null?'<span class="job-start">'+time(j.start)+'</span><span class="job-end">'+(j.end===null?'〜未定':'–'+time(j.end))+'</span>':esc(fmtjob(j))}</small></div>`}
@@ -443,7 +443,7 @@ setInterval(opRender,5000);
 const opGeoStops={base:{lat:35.531,lng:139.697},tokyo:{lat:35.681,lng:139.767},yokohama:{lat:35.466,lng:139.622},saitama:{lat:35.906,lng:139.624},east:{lat:35.607,lng:140.106}};
 const opGeoColors={move:'#e9c568',late:'#f0938c',arrived:'#87d3a8'};
 const opGeoLabel={move:'移動中（推定）',late:'到着未確認',arrived:'到着報告済み'};
-let opGeoProvider='none',opLeaf=null,opLeafLayers=null,opGoogle=null,opGoogleObjects=new Map(),opGeoSignature='',opGeoLast=[],opGoogleReady=false,opGoogleBusy=false,opGoogleFailed=false,opLeafPromise=null,opGeoRouteCache=new Map(),opGoogleRouteClass=null;
+let opGeoProvider='none',opLeaf=null,opLeafLayers=null,opLeafObjects=new Map(),opGoogle=null,opGoogleObjects=new Map(),opGeoSignature='',opGeoLast=[],opGoogleReady=false,opGoogleBusy=false,opGoogleFailed=false,opLeafPromise=null,opGeoRouteCache=new Map(),opGoogleRouteClass=null;
 const opGeoHost=q('#op-real-map'), opGoogleHost=q('#op-google-map');
 function opGeoNote(s){if(q('#op-map-note').textContent!==s)q('#op-map-note').textContent=s}
 function opGeoLoadScript(src,integrity){
@@ -459,7 +459,7 @@ function opGeoMarkerTitle(x){return x.r.driver+'：'+opGeoLabel[x.state]}
 function opGeoFit(){const pts=opGeoLast.length?opGeoLast.flatMap(x=>opGeoShape(x,opGeoProvider==='google').path):Object.values(opGeoStops);if(opGeoProvider==='osm'&&opLeaf){opLeaf.fitBounds(pts.map(p=>[p.lat,p.lng]),{padding:[36,42],maxZoom:13,animate:false})}if(opGeoProvider==='google'&&opGoogle){const b=new google.maps.LatLngBounds();pts.forEach(p=>b.extend(p));opGoogle.fitBounds(b,48)}}
 function opGeoSelect(provider){
  if(opGeoProvider!==provider)opGeoSignature='';
- opGeoProvider=provider;q('#op-svg').hidden=provider!=='none';opGeoHost.hidden=provider!=='osm';opGoogleHost.hidden=provider!=='google';
+ opGeoProvider=provider;q('#op-svg').toggleAttribute('hidden',provider!=='none');opGeoHost.hidden=provider!=='osm';opGoogleHost.hidden=provider!=='google';
  q('#op-provider').textContent=provider==='google'?'Google Maps':provider==='osm'?'OpenStreetMap（プレビュー）':'概略図（地図未接続）';
  q('#op-map-fit').disabled=provider==='none';
  if(provider==='osm'&&opLeaf)requestAnimationFrame(()=>{if(opPanel.hidden||opGeoProvider!=='osm')return;opLeaf.invalidateSize();opGeoPaint(opGeoLast)});
@@ -480,7 +480,7 @@ async function opGeoLeaf(){
    const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',className:'op-dark-tiles'});
    let failed=0,loaded=0;tiles.on('tileload',()=>{loaded++;if(opGeoProvider==='osm')opGeoNote('直線で推定・道路経路ではありません。Google Mapsに接続すると道路経路を利用できます。')});
    tiles.on('tileerror',()=>{failed++;if(failed>=3&&!loaded&&opGeoProvider==='osm'){opGeoNote('背景地図を取得できません。再読み込みするかGoogle Mapsを接続してください。')}});
-   tiles.addTo(opLeaf);opLeafLayers=L.layerGroup().addTo(opLeaf);opGeoSelect('osm');opGeoPaint(opGeoLast);
+   tiles.addTo(opLeaf);opLeafLayers=L.layerGroup().addTo(opLeaf);for(const p of Object.values(opGeoStops))L.circleMarker([p.lat,p.lng],{radius:4,weight:1,color:'#b9c6d2',fillColor:'#647b90',fillOpacity:1,interactive:false}).addTo(opLeafLayers);opGeoSelect('osm');opGeoPaint(opGeoLast);
   }catch(e){opGeoSelect('none');opGeoNote('背景地図を読み込めませんでした。概略図で表示しています。');}
   finally{opLeafPromise=null}
  })();return opLeafPromise;
@@ -534,12 +534,16 @@ function opGeoPaint(records){
    const roads=records.filter(x=>opGeoShape(x,true).road).length;
    opGeoNote(!records.length?'Google Maps・運行報告を追加すると経路を表示します。':roads===records.length?'道路経路上の推定位置・所要時間は報告値を使用。実際の位置ではありません。':roads>0?'実線：道路経路／破線：直線推定。実際の位置ではありません。':'道路経路を取得できていないため、直線で推定しています。');
  }else if(opGeoProvider==='osm'&&opLeaf&&opLeafLayers){
-   opLeafLayers.clearLayers();
-   for(const x of records){const path=opGeoStraight(x.r),pos=opGeoPoint(path,x.state==='arrived'?1:x.p);L.polyline(path.map(p=>[p.lat,p.lng]),{color:opGeoColors[x.state],weight:3,opacity:.8,dashArray:'7 6',interactive:false}).addTo(opLeafLayers);
-    const icon=L.divIcon({className:'op-leaf-pin',html:opGeoMarkerHTML(x),iconSize:[28,28],iconAnchor:[14,14]});L.marker([pos.lat,pos.lng],{icon,title:opGeoMarkerTitle(x),keyboard:false}).addTo(opLeafLayers);
+   const active=new Set();
+   for(const x of records){const id=x.r.driver;active.add(id);const path=opGeoStraight(x.r),pos=opGeoPoint(path,x.state==='arrived'?1:x.p),latlng=[pos.lat,pos.lng],color=opGeoColors[x.state];const routeSig=opGeoPair(x.r)+'|'+x.state;const html=opGeoMarkerHTML(x);let item=opLeafObjects.get(id);
+    if(!item){const icon=L.divIcon({className:'op-leaf-pin',html,iconSize:[28,28],iconAnchor:[14,14]});const marker=L.marker(latlng,{icon,title:opGeoMarkerTitle(x),keyboard:false}).addTo(opLeafLayers);item={marker,line:null,html,routeSig:null};opLeafObjects.set(id,item)}
+    item.marker.setLatLng(latlng);
+    if(item.html!==html){item.marker.setIcon(L.divIcon({className:'op-leaf-pin',html,iconSize:[28,28],iconAnchor:[14,14]}));item.html=html}
+    if(item.marker.getElement())item.marker.getElement().title=opGeoMarkerTitle(x);
+    if(item.routeSig!==routeSig){if(item.line)opLeafLayers.removeLayer(item.line);item.line=L.polyline(path.map(p=>[p.lat,p.lng]),{color,weight:3,opacity:.8,dashArray:'7 6',interactive:false}).addTo(opLeafLayers);item.routeSig=routeSig}
    }
-   // The base map is geographical; origin/destination labels are illustrative area centroids.
-   for(const [id,p] of Object.entries(opGeoStops)){L.circleMarker([p.lat,p.lng],{radius:4,weight:1,color:'#b9c6d2',fillColor:'#647b90',fillOpacity:1,interactive:false}).addTo(opLeafLayers)}
+   for(const [id,item] of opLeafObjects)if(!active.has(id)){opLeafLayers.removeLayer(item.marker);if(item.line)opLeafLayers.removeLayer(item.line);opLeafObjects.delete(id)}
+
  }
  if(fit)opGeoFit();
 }
@@ -687,7 +691,7 @@ header{padding:10px 12px}header .wrap{gap:4px;align-items:flex-start}header h1{f
 #operation-map #op-real-map,#operation-map #op-google-map{height:clamp(340px,55vh,590px);width:100%;background:#242a30;isolation:isolate}
 #operation-map .op-mapbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:8px 0}
 #operation-map .op-mapbar button,#operation-map .op-mapbar summary{min-height:34px;border:1px solid #4a5056;border-radius:8px;background:#292e32;display:flex;align-items:center;font-size:12px;padding:6px 10px;color:#e5e8eb;cursor:pointer}
-#operation-map #op-google-settings{margin:0;flex:1;min-width:140px}
+#operation-map #op-google-settings{margin:0 0 0 auto;flex:0 1 auto;min-width:135px}
 #operation-map #op-google-settings[open]{flex-basis:100%}
 #operation-map #op-google-settings summary{justify-content:center;color:#e9c568;list-style:none}
 #operation-map .op-google-form{display:grid;gap:7px;padding:10px 12px;background:#22272b;border:1px solid #4a5056;border-radius:8px;margin-top:6px;font-size:12px;color:#bdc6cf}
