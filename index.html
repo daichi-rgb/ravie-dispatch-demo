@@ -149,7 +149,7 @@ const prevConvert=$('#convert').onclick;$('#convert').onclick=()=>{prevConvert()
    <g fill="none" stroke="#3a4249" stroke-width="7" stroke-linecap="round"><path d="M15 55 Q190 90 390 30"/><path d="M0 150 Q180 180 349 140"/><path d="M0 255 Q180 210 328 267"/><path d="M57 0 Q97 120 61 330"/><path d="M180 0 Q155 165 200 330"/><path d="M295 0 Q266 153 310 330"/><path d="M0 320 L376 0"/></g>
    <g id="op-route-layer"></g><g id="op-stop-layer"></g><g id="op-marker-layer"></g>
   </svg></div><p id="op-map-note" class="op-sub" role="status">地図の読み込み中…</p>
-  <div class="op-legend"><span><i class="op-icon move"></i>推定移動中</span><span><i class="op-icon late"></i>到着未確認</span><span><i class="op-icon arrived"></i>到着報告済み</span></div>
+  <p class="op-sub">担当者ごとに色を固定｜出発・終点を結ぶ線上に進捗％を表示</p><div class="op-legend"><span><i class="op-icon move"></i>移動中</span><span><i class="op-icon late"></i>到着未確認</span><span><i class="op-icon arrived"></i>到着報告済み</span></div>
   <div class="op-clock"><span id="op-now"></span><button type="button" id="op-sim-toggle">時間を進めて試す</button></div>
   <div id="op-sim" hidden><label for="op-offset">デモ時間：<b id="op-offset-label">+0分</b></label><input type="range" id="op-offset" min="0" max="120" value="0" step="1"><p class="op-sub">このスライダーは表示だけを変更し、報告時刻は変えません。</p></div>
   <div id="op-list" aria-live="off"></div>
@@ -175,7 +175,7 @@ const prevConvert=$('#convert').onclick;$('#convert').onclick=()=>{prevConvert()
 (()=>{
 const sample='定期便1101 05:00〜09:00\n定期便1102 06:00〜10:00\n定期便1103 09:00〜12:00\n定期便東 13:00〜17:00\nスポット便・東エリア 10:00〜12:00\n追加配送（時刻未指定）';
 let roster=[],jobs=[],history=[],future=[],nextid=0,active=null,editing=null;
-const copy=x=>JSON.parse(JSON.stringify(x));const q=s=>document.querySelector(s);const message=s=>q('#inmsg').textContent=s;const tab=document.createElement('button');tab.id='intakeTab';tab.textContent='案件から配車';tab.setAttribute('aria-pressed','false');q('.modebar').insertBefore(tab,q('.plabel'));q('#viewTab').textContent='閲覧';q('#planTab').textContent='配車編集';q('.plabel').textContent='v1.1.7';q('header .tag').textContent='DEMO 18';q('#planner').after(q('#intake'));q('#inraw').value=sample;q('#inaddshortcut').onclick=()=>{q('.inimport').open=true;q('.inimport').scrollIntoView({block:'start'});q('#inraw').focus({preventScroll:true})};q('#inscalechoice').onchange=e=>{let b=q('#inboard'),ratio=b.scrollLeft/Math.max(1,b.scrollWidth-b.clientWidth);b.dataset.scale=e.target.value;b.scrollLeft=ratio*Math.max(0,b.scrollWidth-b.clientWidth)};
+const copy=x=>JSON.parse(JSON.stringify(x));const q=s=>document.querySelector(s);const message=s=>q('#inmsg').textContent=s;const tab=document.createElement('button');tab.id='intakeTab';tab.textContent='案件から配車';tab.setAttribute('aria-pressed','false');q('.modebar').insertBefore(tab,q('.plabel'));q('#viewTab').textContent='閲覧';q('#planTab').textContent='配車編集';q('.plabel').textContent='v1.1.8';q('header .tag').textContent='DEMO 19';q('#planner').after(q('#intake'));q('#inraw').value=sample;q('#inaddshortcut').onclick=()=>{q('.inimport').open=true;q('.inimport').scrollIntoView({block:'start'});q('#inraw').focus({preventScroll:true})};q('#inscalechoice').onchange=e=>{let b=q('#inboard'),ratio=b.scrollLeft/Math.max(1,b.scrollWidth-b.clientWidth);b.dataset.scale=e.target.value;b.scrollLeft=ratio*Math.max(0,b.scrollWidth-b.clientWidth)};
 function show(){if(!roster.length&&!loadedDay){roster=current.drivers.map(d=>({name:d.name,off:off(d)})).sort((a,b)=>Number(a.off)-Number(b.off));load(sample);}mainView.hidden=true;q('#planner').hidden=true;q('#intake').hidden=false;for(const id of ['viewTab','planTab'])q('#'+id).setAttribute('aria-pressed','false');tab.setAttribute('aria-pressed','true');draw()};tab.onclick=show;for(const id of ['viewTab','planTab']){let old=q('#'+id).onclick;q('#'+id).onclick=()=>{q('#intake').hidden=true;tab.setAttribute('aria-pressed','false');old()}};
 function load(raw){let result=[];for(let line of raw.split(/\r?\n/).map(norm).filter(Boolean)){const match=line.match(/(\d{1,2}:\d{2})(?:\s*[〜\-−]\s*(\d{1,2}:\d{2}))?/);let s=match?mins(match[1]):null,e=match&&match[2]?mins(match[2]):null;let invalid=!!match&&(s===null||s>=1440||(match[2]&&(e===null||e<=s)));if(invalid){s=null;e=null}let title=(match?line.replace(match[0],''):line).trim()||line;result.push({id:++nextid,title,raw:line,reqStart:s,reqEnd:e,start:s,end:e,driver:null,invalid});}if(!result.length){q('#inimportmsg').textContent='案件の文章を入力してください。';return false}jobs=result;history=[];future=[];q('#inimportmsg').textContent=result.length+'件をカード化しました。原文・条件を確認してください。';draw();return true}
 function snap(){history.push(copy({jobs,roster}));if(history.length>50)history.shift();future=[]};function fmtjob(j){return j.start===null?'時刻未指定':time(j.start)+(j.end===null?'〜 終了未定':'–'+time(j.end))};function htmlJob(j,track=false,lane=0){let style='';if(track){let width=Math.min(1440-j.start,Math.max(j.end===null?135:j.end-j.start,105));style=`left:${pct(j.start)}%;width:${pct(width)}%;top:${5+lane*66}px`;}return `<div role="button" tabindex="0" class="job ${track?'ontrack':''} ${j.end===null?'openend':''} ${j.locked?'locked-job':''}" data-job="${j.id}" style="${style}" aria-label="${esc(j.title+' '+fmtjob(j)+(j.locked?' 固定済み':''))}" title="${esc(j.raw)}"><b>${j.locked?'<span class="lock-mark" aria-hidden="true">🔒</span> ':''}${esc(j.title)}</b><small>${track&&j.start!==null?'<span class="job-start">'+time(j.start)+'</span><span class="job-end">'+(j.end===null?'〜未定':'–'+time(j.end))+'</span>':esc(fmtjob(j))}</small></div>`}
@@ -412,12 +412,12 @@ function opRender(){
  q('#op-moving').textContent=records.filter(x=>x.state==='move').length;
  q('#op-late').textContent=records.filter(x=>x.state==='late').length;
  q('#op-arrived').textContent=records.filter(x=>x.state==='arrived').length;
- const colors={move:'#e9c568',late:'#f0938c',arrived:'#87d3a8'};
- q('#op-route-layer').innerHTML=records.map(x=>`<polyline points="${opRoute(x.r.origin,x.r.dest).map(a=>a.join(',')).join(' ')}" fill="none" stroke="${colors[x.state]}" stroke-width="3" stroke-opacity=".53" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+ roster.forEach(d=>opGeoColor(d.name)); const colors={move:'#e9c568',late:'#f0938c',arrived:'#87d3a8'};
+ q('#op-route-layer').innerHTML=records.map(x=>`<polyline points="${opRoute(x.r.origin,x.r.dest).map(a=>a.join(',')).join(' ')}" fill="none" stroke="${opGeoColor(x.r.driver)}" stroke-width="3" stroke-opacity=".53" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
  q('#op-stop-layer').innerHTML=Object.values(opStops).map(s=>`<circle cx="${s.x}" cy="${s.y}" r="5" fill="#a8b7c5" stroke="#22282d" stroke-width="2"/><text x="${s.x}" y="${s.y+20}" fill="#c8d0d7" font-size="11" text-anchor="middle">${esc(s.label)}</text>`).join('');
  const groups=new Map();records.forEach(x=>{let p=opPosition(opRoute(x.r.origin,x.r.dest),x.state==='arrived'?1:x.p);let key=p.map(v=>Math.round(v/15)).join(',');let a=groups.get(key)||[];a.push({...x,xy:p});groups.set(key,a)});
- q('#op-marker-layer').innerHTML=[...groups.values()].flatMap(a=>a.map((x,k)=>{let [px,py]=x.xy;let dx=a.length>1?(k-(a.length-1)/2)*18:0;let xx=Math.max(13,Math.min(387,px+dx));let yy=Math.max(15,py-13);let c=colors[x.state];return `<g><title>${esc(x.r.driver)}：${x.state==='arrived'?'到着報告済み':x.state==='late'?'到着未確認':'推定位置'}</title><line x1="${px}" y1="${py}" x2="${xx}" y2="${yy}" stroke="${c}" stroke-width="1"/><circle cx="${xx}" cy="${yy}" r="11" fill="${c}" stroke="#1a1d20" stroke-width="2"/><text x="${xx}" y="${yy+4}" fill="#1b2025" font-weight="bold" font-size="10" text-anchor="middle">${x.i}</text></g>`})).join('');
- q('#op-list').innerHTML=records.length?records.map(x=>{const r=x.r,progress=x.state==='arrived'?100:Math.floor(x.p*100),status=x.state==='arrived'?'到着済み':x.state==='late'?'到着未確認':'移動中（推定）',timing=x.state==='arrived'?opClock(r.arrived)+' 到着報告':x.state==='late'?'予定時刻を超過・報告を待っています':'残り 約'+x.remaining+'分';return `<div class="op-person"><div class="op-person-top"><span class="op-number ${x.state}">${x.i}</span><b>${esc(r.driver)}</b><span class="op-state ${x.state}">${status}</span></div><div class="op-person-route">${esc(opStops[r.origin].label)} → ${esc(opStops[r.dest].label)}</div>${r.job?'<small>'+esc(r.job)+'</small>':''}<div class="op-progress"><i class="${x.state}" style="width:${progress}%"></i></div><div class="op-person-time"><span>${opClock(r.departed)} 出発・目安${r.duration}分</span><b>${timing}</b></div></div>`}).join(''):'<p class="op-empty">運行報告はまだありません。下のドライバー操作またはサンプルで試せます。</p>';
+ q('#op-marker-layer').innerHTML=[...groups.values()].flatMap(a=>a.map((x,k)=>{let [px,py]=x.xy;let dx=a.length>1?(k-(a.length-1)/2)*18:0;let xx=Math.max(13,Math.min(387,px+dx));let yy=Math.max(15,py-13);let c=opGeoColor(x.r.driver);return `<g><title>${esc(x.r.driver)}：${x.state==='arrived'?'到着報告済み':x.state==='late'?'到着未確認':'推定位置'}</title><line x1="${px}" y1="${py}" x2="${xx}" y2="${yy}" stroke="${c}" stroke-width="1"/><circle cx="${xx}" cy="${yy}" r="11" fill="${c}" stroke="#1a1d20" stroke-width="2"/><text x="${xx}" y="${yy+4}" fill="#1b2025" font-weight="bold" font-size="10" text-anchor="middle">${x.i}</text></g>`})).join('');
+ q('#op-list').innerHTML=records.length?records.map(x=>{const r=x.r,progress=x.state==='arrived'?100:Math.floor(x.p*100),status=x.state==='arrived'?'到着済み':x.state==='late'?'到着未確認':'移動中（推定）',timing=x.state==='arrived'?opClock(r.arrived)+' 到着報告':x.state==='late'?'予定時刻を超過・報告を待っています':'残り 約'+x.remaining+'分';return `<div class="op-person"><div class="op-person-top"><span class="op-number ${x.state}" style="background:${opGeoColor(r.driver)};color:white">${x.i}</span><b>${esc(r.driver)} <small class="op-progress-pct">${progress}%</small></b><span class="op-state ${x.state}">${status}</span></div><div class="op-person-route">${esc(opStops[r.origin].label)} → ${esc(opStops[r.dest].label)}</div>${r.job?'<small>'+esc(r.job)+'</small>':''}<div class="op-progress"><i class="${x.state}" style="width:${progress}%;background:${opGeoColor(r.driver)}"></i></div><div class="op-person-time"><span>${opClock(r.departed)} 出発・目安${r.duration}分</span><b>${timing}</b></div></div>`}).join(''):'<p class="op-empty">運行報告はまだありません。下のドライバー操作またはサンプルで試せます。</p>';
  q('#op-clear-sample').hidden=!opSample;
  q('#op-sample').disabled=!!opSample;
  opGeoPaint(records);
@@ -441,7 +441,17 @@ setInterval(opRender,5000);
 // Map providers: OpenStreetMap preview, Google Maps / Routes with a user-supplied demo key.
 // All coordinates are illustrative public area centres, not customer or driver locations.
 const opGeoStops={base:{lat:35.531,lng:139.697},tokyo:{lat:35.681,lng:139.767},yokohama:{lat:35.466,lng:139.622},saitama:{lat:35.906,lng:139.624},east:{lat:35.607,lng:140.106}};
-const opGeoColors={move:'#e9c568',late:'#f0938c',arrived:'#87d3a8'};
+const opGeoPalette=['#1468d4','#d65a15','#07896e','#a23fbb','#c12c56','#88740a','#007d93','#6659cb','#42556a','#9d4e23','#bc337e','#347e38'];
+const opGeoDriverColors=new Map();
+function opGeoColor(name){if(!opGeoDriverColors.has(name))opGeoDriverColors.set(name,opGeoPalette[opGeoDriverColors.size%opGeoPalette.length]);return opGeoDriverColors.get(name)}
+function opGeoProgress(x){return x.state==='arrived'?100:Math.min(100,Math.floor(x.p*100))}
+function opGeoPosition(x,path){return opGeoPoint(path,opGeoProgress(x)===100?1:x.p)}
+function opGeoPartial(path,p){const lens=path.slice(1).map((v,i)=>opGeoDistance(path[i],v)),total=lens.reduce((a,b)=>a+b,0);let rem=total*Math.max(0,Math.min(1,p));const result=[path[0]];for(let i=0;i<lens.length;i++){if(rem>=lens[i]){result.push(path[i+1]);rem-=lens[i]}else{const a=path[i],b=path[i+1],f=lens[i]?rem/lens[i]:0;result.push({lat:a.lat+(b.lat-a.lat)*f,lng:a.lng+(b.lng-a.lng)*f});break}}return result.length>1?result:[path[0],path[0]]}
+const opLeafEnds=new Map(),opGoogleEnds=new Map();
+function opGeoEndpoints(records,googleMode){const groups=new Map();for(const x of records){const path=opGeoShape(x,googleMode).path;for(const [kind,pos] of [['start',path[0]],['end',path.at(-1)]]){const key=pos.lat.toFixed(4)+'|'+pos.lng.toFixed(4);if(!groups.has(key))groups.set(key,{pos,items:[]});groups.get(key).items.push({x,kind})}}return groups}
+function opGeoEndpointHTML(g){return '<div class="op-endpoint">'+g.items.map(({x,kind})=>'<span class="op-end-chip '+kind+'" style="--pin:'+opGeoColor(x.r.driver)+'">'+(kind==='start'?'出発':'終点')+' '+x.i+'</span>').join('')+'</div>'}
+function opGeoEndpointTitle(g){return g.items.map(({x,kind})=>x.r.driver+' '+(kind==='start'?'出発地点':'終点')).join(' / ')}
+
 const opGeoLabel={move:'移動中（推定）',late:'到着未確認',arrived:'到着報告済み'};
 let opGeoProvider='none',opLeaf=null,opLeafLayers=null,opLeafObjects=new Map(),opGoogle=null,opGoogleObjects=new Map(),opGeoSignature='',opGeoLast=[],opGoogleReady=false,opGoogleBusy=false,opGoogleFailed=false,opLeafPromise=null,opGeoRouteCache=new Map(),opGoogleRouteClass=null;
 const opGeoHost=q('#op-real-map'), opGoogleHost=q('#op-google-map');
@@ -454,7 +464,7 @@ function opGeoPoint(path,p){if(!path.length)return null;if(path.length===1)retur
 function opGeoPair(r){return r.origin+'|'+r.dest}
 function opGeoStraight(r){return [opGeoStops[r.origin],opGeoStops[r.dest]]}
 function opGeoShape(x,googleMode){const result=googleMode?opGeoRouteCache.get(opGeoPair(x.r)):null;return {path:result?.path||opGeoStraight(x.r),road:!!result?.path,result}}
-function opGeoMarkerHTML(x){return '<span class="op-map-pin" style="--pin:'+opGeoColors[x.state]+'"><span class="op-pin-dot">'+x.i+'</span><span class="op-pin-name">'+esc(x.r.driver)+'</span></span>'}
+function opGeoMarkerHTML(x){return '<span class="op-map-pin" style="--pin:'+opGeoColor(x.r.driver)+'"><span class="op-pin-dot">'+x.i+'</span><span class="op-pin-name">'+esc(x.r.driver)+' <strong>'+opGeoProgress(x)+'%</strong></span></span>'}
 function opGeoMarkerTitle(x){return x.r.driver+'：'+opGeoLabel[x.state]}
 function opGeoFit(){const pts=opGeoLast.length?opGeoLast.flatMap(x=>opGeoShape(x,opGeoProvider==='google').path):Object.values(opGeoStops);if(opGeoProvider==='osm'&&opLeaf){opLeaf.fitBounds(pts.map(p=>[p.lat,p.lng]),{padding:[36,42],maxZoom:13,animate:false})}if(opGeoProvider==='google'&&opGoogle){const b=new google.maps.LatLngBounds();pts.forEach(p=>b.extend(p));opGoogle.fitBounds(b,48)}}
 function opGeoSelect(provider){
@@ -477,10 +487,10 @@ async function opGeoLeaf(){
    }
    if(!window.L)throw Error('Leaflet missing');
    opGeoHost.hidden=false;opLeaf=L.map(opGeoHost,{scrollWheelZoom:false,zoomControl:true}).setView([35.68,139.76],9);
-   const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',className:'op-dark-tiles'});
+   const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',className:'op-road-tiles'});
    let failed=0,loaded=0;tiles.on('tileload',()=>{loaded++;if(opGeoProvider==='osm')opGeoNote('直線で推定・道路経路ではありません。Google Mapsに接続すると道路経路を利用できます。')});
    tiles.on('tileerror',()=>{failed++;if(failed>=3&&!loaded&&opGeoProvider==='osm'){opGeoNote('背景地図を取得できません。再読み込みするかGoogle Mapsを接続してください。')}});
-   tiles.addTo(opLeaf);opLeafLayers=L.layerGroup().addTo(opLeaf);for(const p of Object.values(opGeoStops))L.circleMarker([p.lat,p.lng],{radius:4,weight:1,color:'#b9c6d2',fillColor:'#647b90',fillOpacity:1,interactive:false}).addTo(opLeafLayers);opGeoSelect('osm');opGeoPaint(opGeoLast);
+   tiles.addTo(opLeaf);opLeafLayers=L.layerGroup().addTo(opLeaf);opGeoSelect('osm');opGeoPaint(opGeoLast);
   }catch(e){opGeoSelect('none');opGeoNote('背景地図を読み込めませんでした。概略図で表示しています。');}
   finally{opLeafPromise=null}
  })();return opLeafPromise;
@@ -500,7 +510,7 @@ async function opGeoConnect(){
   if(!window.google?.maps?.importLibrary||opGoogleFailed)throw Error('Maps unavailable');
   const [{Map:GoogleMap},{ColorScheme},{AdvancedMarkerElement}]=await Promise.all([google.maps.importLibrary('maps'),google.maps.importLibrary('core'),google.maps.importLibrary('marker')]);
   if(opGoogleFailed)return;
-  opGoogleHost.hidden=false;opGoogle=new GoogleMap(opGoogleHost,{center:{lat:35.68,lng:139.76},zoom:9,colorScheme:ColorScheme.DARK,mapId:'DEMO_MAP_ID',disableDefaultUI:true,zoomControl:true,gestureHandling:'cooperative',clickableIcons:false});
+  opGoogleHost.hidden=false;opGoogle=new GoogleMap(opGoogleHost,{center:{lat:35.68,lng:139.76},zoom:9,colorScheme:ColorScheme.LIGHT,mapId:'DEMO_MAP_ID',disableDefaultUI:true,zoomControl:true,gestureHandling:'cooperative',clickableIcons:false});
   opGoogle.markerClass=AdvancedMarkerElement;
   opGoogleReady=true;opGoogleBusy=false;q('#op-google-connect').disabled=false;q('#op-google-connect').textContent='Google Mapsを表示';q('#op-google-status').textContent='Google Maps接続済み。道路経路の取得は利用可能な範囲で行います。';opGeoSelect('google');opGeoPaint(opGeoLast);
   try{const {Route}=await google.maps.importLibrary('routes');opGoogleRouteClass=Route;if(opGeoProvider==='google')opGeoPaint(opGeoLast)}catch(e){q('#op-google-status').textContent='地図は接続済み。Routes APIが利用できないため直線推定を表示します。'}
@@ -517,7 +527,7 @@ function opGeoGetRoute(x){
  }).catch(()=>{opGeoRouteCache.set(id,{failed:true});if(!opPanel.hidden&&opGeoProvider==='google')opGeoPaint(opGeoLast)});
 }
 function opGeoPaint(records){
- opGeoLast=records;if(opPanel.hidden)return;
+ opGeoLast=records;if(opPanel.hidden)return;roster.forEach(d=>opGeoColor(d.name));
  const isGoogle=opGeoProvider==='google'&&opGoogleReady;
  if(opGeoProvider==='none')return;
  const signature=records.map(x=>[x.r.driver,x.r.origin,x.r.dest].join('|')).join(';')||'empty';
@@ -525,26 +535,31 @@ function opGeoPaint(records){
  if(isGoogle){
    records.forEach(opGeoGetRoute);
    const active=new Set();
-   for(const x of records){const id=x.r.driver;active.add(id);const shape=opGeoShape(x,true),pos=opGeoPoint(shape.path,x.state==='arrived'?1:x.p);let item=opGoogleObjects.get(id);const color=opGeoColors[x.state];const routeSig=opGeoPair(x.r)+'|'+shape.road+'|'+x.state;
-    if(!item){let label=document.createElement('div');label.className='op-gmap-pin';label.innerHTML=opGeoMarkerHTML(x);const marker=new opGoogle.markerClass({map:opGoogle,position:pos,title:opGeoMarkerTitle(x),content:label});item={marker,label,line:null,routeSig:null};opGoogleObjects.set(id,item);}
+   for(const x of records){const id=x.r.driver;active.add(id);const shape=opGeoShape(x,true),pos=opGeoPosition(x,shape.path);let item=opGoogleObjects.get(id);const color=opGeoColor(x.r.driver);const routeSig=opGeoPair(x.r)+'|'+shape.road;
+    if(!item){let label=document.createElement('div');label.className='op-gmap-pin';label.innerHTML=opGeoMarkerHTML(x);const marker=new opGoogle.markerClass({map:opGoogle,position:pos,title:opGeoMarkerTitle(x),content:label,zIndex:100});item={marker,label,line:null,done:null,routeSig:null};opGoogleObjects.set(id,item);}
     item.marker.position=pos;item.marker.title=opGeoMarkerTitle(x);const html=opGeoMarkerHTML(x);if(item.html!==html){item.label.innerHTML=html;item.html=html}
-    if(item.routeSig!==routeSig){if(item.line)item.line.setMap(null);item.line=new google.maps.Polyline({map:opGoogle,path:shape.path,strokeColor:color,strokeOpacity:shape.road ? .85 : 0,strokeWeight:4,icons:shape.road?[]:[{icon:{path:'M 0,-1 0,1',strokeColor:color,strokeOpacity:.85,scale:2},offset:'0',repeat:'12px'}]});item.routeSig=routeSig;}
+    if(item.routeSig!==routeSig){if(item.line)item.line.setMap(null);item.line=new google.maps.Polyline({map:opGoogle,path:shape.path,strokeColor:color,strokeOpacity:shape.road ? .38 : 0,strokeWeight:5,icons:shape.road?[]:[{icon:{path:'M 0,-1 0,1',strokeColor:color,strokeOpacity:.55,scale:2},offset:'0',repeat:'12px'}]});item.routeSig=routeSig;}
+    const partial=opGeoPartial(shape.path,x.state==='arrived'?1:x.p);if(!item.done)item.done=new google.maps.Polyline({map:opGoogle,strokeColor:color,strokeOpacity:shape.road ? .95 : 0,strokeWeight:5,icons:shape.road?[]:[{icon:{path:'M 0,-1 0,1',strokeColor:color,strokeOpacity:1,scale:3},offset:'0',repeat:'10px'}]});item.done.setPath(partial);item.done.setOptions({strokeOpacity:shape.road ? .95 : 0,icons:shape.road?[]:[{icon:{path:'M 0,-1 0,1',strokeColor:color,strokeOpacity:1,scale:3},offset:'0',repeat:'10px'}]});
    }
-   for(const [id,item] of opGoogleObjects)if(!active.has(id)){item.marker.map=null;item.line?.setMap(null);opGoogleObjects.delete(id)}
+   for(const [id,item] of opGoogleObjects)if(!active.has(id)){item.marker.map=null;item.line?.setMap(null);item.done?.setMap(null);opGoogleObjects.delete(id)}
    const roads=records.filter(x=>opGeoShape(x,true).road).length;
    opGeoNote(!records.length?'Google Maps・運行報告を追加すると経路を表示します。':roads===records.length?'道路経路上の推定位置・所要時間は報告値を使用。実際の位置ではありません。':roads>0?'実線：道路経路／破線：直線推定。実際の位置ではありません。':'道路経路を取得できていないため、直線で推定しています。');
  }else if(opGeoProvider==='osm'&&opLeaf&&opLeafLayers){
    const active=new Set();
-   for(const x of records){const id=x.r.driver;active.add(id);const path=opGeoStraight(x.r),pos=opGeoPoint(path,x.state==='arrived'?1:x.p),latlng=[pos.lat,pos.lng],color=opGeoColors[x.state];const routeSig=opGeoPair(x.r)+'|'+x.state;const html=opGeoMarkerHTML(x);let item=opLeafObjects.get(id);
-    if(!item){const icon=L.divIcon({className:'op-leaf-pin',html,iconSize:[28,28],iconAnchor:[14,14]});const marker=L.marker(latlng,{icon,title:opGeoMarkerTitle(x),keyboard:false}).addTo(opLeafLayers);item={marker,line:null,html,routeSig:null};opLeafObjects.set(id,item)}
+   for(const x of records){const id=x.r.driver;active.add(id);const path=opGeoStraight(x.r),pos=opGeoPosition(x,path),latlng=[pos.lat,pos.lng],color=opGeoColor(x.r.driver);const routeSig=opGeoPair(x.r);const html=opGeoMarkerHTML(x);let item=opLeafObjects.get(id);
+    if(!item){const icon=L.divIcon({className:'op-leaf-pin',html,iconSize:[28,28],iconAnchor:[14,14]});const marker=L.marker(latlng,{icon,title:opGeoMarkerTitle(x),keyboard:false}).addTo(opLeafLayers);item={marker,line:null,done:null,html,routeSig:null};opLeafObjects.set(id,item)}
     item.marker.setLatLng(latlng);
     if(item.html!==html){item.marker.setIcon(L.divIcon({className:'op-leaf-pin',html,iconSize:[28,28],iconAnchor:[14,14]}));item.html=html}
     if(item.marker.getElement())item.marker.getElement().title=opGeoMarkerTitle(x);
-    if(item.routeSig!==routeSig){if(item.line)opLeafLayers.removeLayer(item.line);item.line=L.polyline(path.map(p=>[p.lat,p.lng]),{color,weight:3,opacity:.8,dashArray:'7 6',interactive:false}).addTo(opLeafLayers);item.routeSig=routeSig}
+    if(item.routeSig!==routeSig){if(item.line)opLeafLayers.removeLayer(item.line);item.line=L.polyline(path.map(p=>[p.lat,p.lng]),{color,weight:4,opacity:.45,dashArray:'7 6',interactive:false}).addTo(opLeafLayers);item.routeSig=routeSig}
+    const partial=opGeoPartial(path,x.state==='arrived'?1:x.p).map(p=>[p.lat,p.lng]);if(!item.done)item.done=L.polyline(partial,{color,weight:5,opacity:1,dashArray:'7 6',interactive:false}).addTo(opLeafLayers);else item.done.setLatLngs(partial);
    }
-   for(const [id,item] of opLeafObjects)if(!active.has(id)){opLeafLayers.removeLayer(item.marker);if(item.line)opLeafLayers.removeLayer(item.line);opLeafObjects.delete(id)}
+   for(const [id,item] of opLeafObjects)if(!active.has(id)){opLeafLayers.removeLayer(item.marker);if(item.line)opLeafLayers.removeLayer(item.line);if(item.done)opLeafLayers.removeLayer(item.done);opLeafObjects.delete(id)}
 
  }
+ const endGroups=opGeoEndpoints(records,isGoogle),endMap=isGoogle?opGoogleEnds:opLeafEnds;
+ for(const [key,g] of endGroups){const html=opGeoEndpointHTML(g),title=opGeoEndpointTitle(g);let item=endMap.get(key);if(!item){if(isGoogle){const label=document.createElement('div');label.className='op-google-end';label.innerHTML=html;item={label,marker:new opGoogle.markerClass({map:opGoogle,position:g.pos,content:label,title,zIndex:1}),html}}else{item={marker:L.marker([g.pos.lat,g.pos.lng],{icon:L.divIcon({className:'op-leaf-end',html,iconSize:[0,0],iconAnchor:[0,0]}),title,keyboard:false,zIndexOffset:-100}).addTo(opLeafLayers),html}}endMap.set(key,item)}else if(item.html!==html){if(isGoogle)item.label.innerHTML=html;else item.marker.setIcon(L.divIcon({className:'op-leaf-end',html,iconSize:[0,0],iconAnchor:[0,0]}));item.html=html}}
+ for(const [key,item] of endMap)if(!endGroups.has(key)){if(isGoogle)item.marker.map=null;else opLeafLayers.removeLayer(item.marker);endMap.delete(key)}
  if(fit)opGeoFit();
 }
 q('#op-google-connect').onclick=opGeoConnect;q('#op-map-fit').onclick=opGeoFit;q('#op-osm-show').onclick=()=>opGeoLeaf();
@@ -698,17 +713,23 @@ header{padding:10px 12px}header .wrap{gap:4px;align-items:flex-start}header h1{f
 #operation-map .op-google-form p{margin:0}
 #operation-map .op-google-form a{color:#a2c9fa}
 #operation-map #op-google-key{width:100%;padding:10px;background:#191c20;color:#e5e8eb;border:1px solid #51575f;border-radius:7px}
-#operation-map .op-dark-tiles{filter:invert(1) hue-rotate(180deg) saturate(.62) brightness(.86) contrast(.9)}
+#operation-map .op-road-tiles{filter:saturate(.55) contrast(.94) brightness(1.03)}
 #operation-map .leaflet-container{font-family:inherit}
 #operation-map .leaflet-control-attribution{background:#202429;color:#d7e0e9;font-size:10px;line-height:1.5}
 #operation-map .leaflet-control-attribution a{color:#d7e0e9}
 #operation-map .leaflet-control-zoom a{background:#282e34;color:#e8edf1;border-color:#454c54}
 #operation-map .op-map-pin{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;position:relative;pointer-events:none}
-#operation-map .op-pin-dot{width:28px;height:28px;display:grid;place-items:center;border:2px solid #15191d;background:var(--pin);border-radius:50%;color:#161a1e;font-size:12px;font-weight:800;box-shadow:0 2px 5px #0008}
+#operation-map .op-pin-dot{width:28px;height:28px;display:grid;place-items:center;border:2px solid #fff;background:var(--pin);border-radius:50%;color:white;font-size:12px;font-weight:800;box-shadow:0 2px 5px #0008}
 #operation-map .op-pin-name{font-size:10px;color:#f5f7f9;background:#222a31f5;border:1px solid var(--pin);border-radius:5px;padding:2px 5px;font-weight:700;box-shadow:0 2px 4px #0005}
 #operation-map .op-gmap-pin{transform:translate(50%,50%)}
 #operation-map .op-leaf-pin{background:none;border:0}
 #operation-map #op-map-note{margin:6px 0 10px}
+#operation-map .op-endpoint{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;width:max-content;max-width:130px;transform:translate(-50%,10px);pointer-events:none}
+#operation-map .op-end-chip{background:white;color:#172027;border:2px solid var(--pin);font-weight:750;font-size:10px;line-height:1.2;border-radius:20px;padding:3px 5px;box-shadow:0 1px 4px #0003;white-space:nowrap}
+#operation-map .op-end-chip.end{border-radius:3px}
+#operation-map .op-google-end{transform:translate(50%,100%)}
+#operation-map .op-pin-name strong{font-variant-numeric:tabular-nums;color:white;margin-left:3px}
+#operation-map .op-person .op-progress-pct{display:inline;font-size:11px;color:#c3cdd6;margin-left:4px}
 
 
 </style>
